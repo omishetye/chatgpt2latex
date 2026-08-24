@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.16
+
+- When `-o/--output` is omitted, the default output folder now comes from the public conversation title instead of the share ID.
+- Default title folders preserve Unicode while sanitizing Windows-forbidden characters, DOS device names, trailing dots/spaces, and excessive length; missing titles fall back to `chatgpt-<share-id>`.
+- The title is obtained from the same single acquisition used to build the archive; the public share is not fetched twice.
+- Prevent TeX control-word fusion around `\quad` and `\qquad` by emitting an explicit zero-width lexical terminator (`{}`).
+- Recover the common malformed transcript form `\quads_a` as `\quad{} s_a` (and the analogous `\qquad` form) without rewriting longer command names such as `\quadratic`.
+- Added a regression for the reported `\substack{s_1+\cdots+s_m=n\quads_a\in\{1,2\}}` expression and a real pdfLaTeX compile check.
+
 ## 0.4.15
 
 - Added `chatgpt2latex.cmd`, a self-bootstrapping Windows launcher.

@@ -785,7 +785,7 @@ def test_array_math_with_rows_rules_and_multicolumn_renders(tmp_path: Path):
     assert build_archive(src, out)["ok"]
     latex_dir = next((out / "conversations").iterdir()) / "latex"
     tex = (latex_dir / "conversation.tex").read_text("ascii")
-    assert r"\begin{array}{c@{\quad}c}" in tex
+    assert r"\begin{array}{c@{\quad{}}c}" in tex
     assert r"\multicolumn{2}{c}{\mathbf A}" in tex
     assert r"a_{11}&a_{12}\\\cline{1-2}" in tex
     assert r"\ChatMathFallbackReason{unsupported" not in tex
@@ -1104,3 +1104,68 @@ def test_markdown_table_renders_as_real_latex_table(tmp_path: Path):
     )
     assert proc.returncode == 0, proc.stdout[-12000:]
     assert "Overfull \\hbox" not in proc.stdout
+
+
+def test_quad_control_word_boundary_is_never_fused(tmp_path: Path):
+    r"""Regression for ``\quad s_a`` becoming the nonexistent ``\quads``.
+
+    The renderer must protect correctly separated source and also recover the
+    common already-fused transcript form ``\quads_a``.  The lexical guard is
+    intentionally narrow: unrelated longer names such as ``\quadratic`` must
+    not be silently rewritten.
+    """
+    c = synthetic_conversation()
+    payload = (
+        r"Correct: \[\mathbf c_n = \sum_{\substack{s_1+\cdots+s_m=n\quad s_a\in\{1,2\}}} \mathbf c_0.\]"
+        "\n\n"
+        r"Recovered: \[\mathbf c_n = \sum_{\substack{s_1+\cdots+s_m=n\quads_a\in\{1,2\}}} \mathbf c_0.\]"
+    )
+    c["mapping"]["a2"]["message"]["content"]["parts"] = [payload]
+    src = tmp_path / "conversations.json"
+    src.write_text(json.dumps([c], ensure_ascii=True), encoding="utf-8")
+    out = tmp_path / "archive"
+    assert build_archive(src, out)["ok"]
+    tex_path = next((out / "conversations").iterdir()) / "latex" / "conversation.tex"
+    tex = tex_path.read_text(encoding="ascii")
+
+    assert r"\quads" not in tex
+    assert tex.count(r"\quad{} s_a") >= 2
+    assert r"\ChatMathFallbackReason{unsupported" not in tex
+
+    # The recovery rule must not reinterpret unrelated longer control words.
+    from chatgpt2latex.latex import _sanitize_math_source
+    bad, reason = _sanitize_math_source(r"\quadratic")
+    assert bad is None
+    assert reason == r"unsupported command \quadratic"
+
+
+def test_quad_boundary_regression_compiles_with_pdflatex_when_available(tmp_path: Path):
+    import shutil
+    import subprocess
+    import pytest
+
+    engine = shutil.which("pdflatex")
+    if not engine:
+        pytest.skip("pdflatex unavailable in test environment")
+
+    c = synthetic_conversation()
+    c["mapping"]["a2"]["message"]["content"]["parts"] = [
+        r"\[\mathbf c_n = \sum_{\substack{s_1+\cdots+s_m=n\quads_a\in\{1,2\}}} "
+        r"T_{s_1}(n)\,T_{s_2}(n-s_1)\cdots T_{s_m}(s_m)\,\mathbf c_0.\]"
+    ]
+    src = tmp_path / "conversations.json"
+    src.write_text(json.dumps([c], ensure_ascii=True), encoding="utf-8")
+    out = tmp_path / "archive"
+    assert build_archive(src, out)["ok"]
+    latex_dir = next((out / "conversations").iterdir()) / "latex"
+    proc = subprocess.run(
+        [engine, "-interaction=nonstopmode", "-halt-on-error", "conversation.tex"],
+        cwd=latex_dir,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, proc.stdout[-12000:]
+    assert "Undefined control sequence" not in proc.stdout
+    assert r"\quads" not in (latex_dir / "conversation.tex").read_text(encoding="ascii")

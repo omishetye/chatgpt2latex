@@ -150,3 +150,60 @@ def test_private_convert_rejected_before_output_is_touched(tmp_path: Path):
     with pytest.raises(UrlSourceError, match="Only public ChatGPT share links"):
         _convert("https://chatgpt.com/c/private-id", out, force=True)
     assert sentinel.read_text(encoding="utf-8") == "keep"
+
+
+def test_default_output_uses_chat_title_and_fetches_once(monkeypatch, tmp_path: Path):
+    from chatgpt2latex.cli import _convert
+
+    conv = shared_conversation()
+    conv["title"] = "Tensor Spherical Harmonics"
+    raw = modern_share_html(conv)
+    acquired = AcquiredConversation(
+        source_url="https://chatgpt.com/share/share-1",
+        method="chatgpt-public-share-html",
+        conversation=conv,
+        raw_name="shared-page.html",
+        raw_bytes=raw,
+        parser_meta={"parser": "modern-loader-route"},
+    )
+    calls = {"acquire": 0, "build": 0}
+
+    def fake_acquire(url: str):
+        calls["acquire"] += 1
+        return acquired
+
+    def fake_build(acq, output_dir: Path, *, force: bool = False):
+        calls["build"] += 1
+        assert acq is acquired
+        assert force is False
+        latex_dir = output_dir / "conversations" / "00000-test" / "latex"
+        latex_dir.mkdir(parents=True)
+        (latex_dir / "conversation.tex").write_text("% test\n", encoding="utf-8")
+        (latex_dir / "source.json").write_text("{}\n", encoding="utf-8")
+        (latex_dir / "chatgpt-chat.sty").write_text("% test\n", encoding="utf-8")
+        (output_dir / "manifest.json").write_text(
+            json.dumps({"conversations": [{"folder": "conversations/00000-test"}]}),
+            encoding="utf-8",
+        )
+        return {"ok": True, "checks_total": 0, "checks_failed": 0, "checks": []}
+
+    monkeypatch.setattr("chatgpt2latex.cli.acquire_chat_url", fake_acquire)
+    monkeypatch.setattr("chatgpt2latex.cli.build_archive_from_acquired", fake_build)
+    monkeypatch.chdir(tmp_path)
+
+    report = _convert("https://chatgpt.com/share/share-1", None, force=False)
+    expected = (tmp_path / "Tensor Spherical Harmonics").resolve()
+    assert Path(report["output_dir"]) == expected
+    assert (expected / "conversation.tex").is_file()
+    assert calls == {"acquire": 1, "build": 1}
+
+
+def test_default_output_title_is_windows_safe_and_has_share_fallback():
+    from chatgpt2latex.cli import _portable_title_dirname
+
+    assert _portable_title_dirname('A/B: C*D? "E" <F> | G.', "share-123") == "A-B- C-D- -E- -F- - G"
+    assert _portable_title_dirname("CON", "share-123") == "CON-chat"
+    assert _portable_title_dirname("CON.txt", "share-123") == "CON.txt-chat"
+    assert _portable_title_dirname("  ", "abcdef1234567890") == "chatgpt-abcdef123456"
+    assert _portable_title_dirname("Ω tensor harmonics", "share-123") == "Ω tensor harmonics"
+    assert len(_portable_title_dirname("x" * 500, "share-123")) <= 96

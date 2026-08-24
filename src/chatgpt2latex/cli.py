@@ -7,21 +7,62 @@ import sys
 from pathlib import Path
 
 from .archive import validate_archive
-from .urlsource import UrlSourceError, build_archive_from_url, parse_chat_url
+from .urlsource import (
+    UrlSourceError,
+    acquire_chat_url,
+    build_archive_from_acquired,
+    build_archive_from_url,
+    parse_chat_url,
+)
 
 
 def _looks_like_url(value: str) -> bool:
     return value.startswith("https://") or value.startswith("http://")
 
 
-def _default_convert_dir(source_url: str) -> Path:
+_WINDOWS_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+
+
+def _portable_title_dirname(title: object, share_id: str, *, max_len: int = 96) -> str:
+    """Return a human-readable, Windows-safe output directory name.
+
+    Unicode is preserved. Windows-forbidden path characters and ASCII control
+    characters are replaced, trailing dots/spaces are removed, reserved DOS
+    device names are avoided, and the result is length-bounded.
+    """
+    value = str(title or "").strip()
+    value = "".join("-" if ord(ch) < 32 or ch in '<>:"/\\|?*' else ch for ch in value)
+    value = " ".join(value.split())
+    value = value.rstrip(" .")
+    if len(value) > max_len:
+        value = value[:max_len].rstrip(" .")
+
+    if value:
+        # Windows reserves these base names even when an extension is present.
+        base = value.split(".", 1)[0].upper()
+        if base in _WINDOWS_RESERVED_NAMES:
+            value = f"{value}-chat"
+
+    if not value:
+        value = f"chatgpt-{share_id[:12]}"
+    return value
+
+
+def _default_convert_dir(source_url: str, conversation: dict) -> Path:
     chat = parse_chat_url(source_url)
-    return Path(f"chatgpt-{chat.conversation_id[:12]}")
+    return Path(_portable_title_dirname(conversation.get("title"), chat.conversation_id))
 
 
-def _convert(source_url: str, output: Path, *, force: bool) -> dict:
+def _convert(source_url: str, output: Path | None, *, force: bool) -> dict:
     # Parse first so unsupported/private URLs fail before we create/delete output.
     parse_chat_url(source_url)
+    acquired = acquire_chat_url(source_url)
+    if output is None:
+        output = _default_convert_dir(source_url, acquired.conversation)
 
     output = output.resolve()
     nonempty = output.exists() and (not output.is_dir() or any(output.iterdir()))
@@ -35,7 +76,7 @@ def _convert(source_url: str, output: Path, *, force: bool) -> dict:
     output.mkdir(parents=True, exist_ok=True)
 
     archive_dir = output / "archive"
-    report = build_archive_from_url(source_url, archive_dir, force=False)
+    report = build_archive_from_acquired(acquired, archive_dir, force=False)
     manifest = json.loads((archive_dir / "manifest.json").read_text(encoding="utf-8"))
     conversations = manifest.get("conversations", [])
     if len(conversations) != 1:
@@ -71,7 +112,7 @@ def _make_parser() -> argparse.ArgumentParser:
 
     p_conv = sub.add_parser("convert", help="Create a clean reader-view TeX bundle from one public share URL")
     p_conv.add_argument("url", help="https://chatgpt.com/share/<id>")
-    p_conv.add_argument("-o", "--output", type=Path, help="Output folder; defaults from the share id")
+    p_conv.add_argument("-o", "--output", type=Path, help="Output folder; defaults from the ChatGPT conversation title")
     p_conv.add_argument("--force", action="store_true", help="Replace an existing non-empty output directory")
 
     p_val = sub.add_parser("validate", help="Re-run archive integrity checks")
@@ -99,8 +140,7 @@ def main(argv=None):
             raise SystemExit(0 if report["ok"] else 2)
 
         if args.command == "convert":
-            output = args.output or _default_convert_dir(args.url)
-            report = _convert(args.url, output, force=args.force)
+            report = _convert(args.url, args.output, force=args.force)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             raise SystemExit(0 if report["ok"] else 2)
 

@@ -1,12 +1,27 @@
-# chatgpt2latex 0.4.15 verification notes
+# chatgpt2latex 0.4.16 verification notes
+
+## Title-derived default output
+
+- Omitting `-o/--output` now derives the destination folder from the public conversation `title`.
+- The acquisition is performed once; those exact acquired bytes are then archived, avoiding a second network request just to determine the title.
+- Windows-invalid characters, reserved DOS device names, trailing dots/spaces, empty titles, and long names are covered by regression tests.
+- Explicit `-o/--output` behavior is unchanged.
+
+
+## TeX control-word boundary hardening
+
+- `\quad` and `\qquad` are now emitted with an explicit empty-group lexical terminator (`\quad{}` / `\qquad{}`), so later whitespace normalization cannot fuse them with a following identifier.
+- The narrow malformed form `\quads_a` is recovered to the same safe output as `\quad s_a`: `\quad{} s_a`.
+- Longer unrelated command names such as `\quadratic` are not rewritten and remain rejected by the sanitizer.
+- A regression based on `\sum_{\substack{s_1+\cdots+s_m=n\quads_a\in\{1,2\}}}` compiles under pdfLaTeX with no undefined control sequence.
 
 ## Windows bootstrap simplification
 
 - Added `chatgpt2latex.cmd`; first run creates `.venv`, installs the package, and forwards arguments through `python -m chatgpt2latex`.
 - Added `src/chatgpt2latex/__main__.py`, so the package can be invoked without relying on a generated Windows console-script `.exe`.
 - Added static launcher regression coverage plus a subprocess test for `python -m chatgpt2latex --help`.
-- Full repository test suite: **44 passed**.
-- Built wheel `chatgpt2latex-0.4.15-py3-none-any.whl` and smoke-tested its module entry point.
+- Full repository test suite: **48 passed**.
+- Built wheel `chatgpt2latex-0.4.16-py3-none-any.whl` and smoke-tested its module entry point.
 - GitHub Actions includes a Windows job that runs `chatgpt2latex.cmd --help` on a fresh checkout.
 
 ---

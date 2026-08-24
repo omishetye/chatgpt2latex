@@ -398,6 +398,29 @@ def _literal_math_fallback(raw: str) -> str:
     return _join_source_wrapped(out)
 
 
+
+def _normalize_accidental_spacing_command_merges(source: str) -> str:
+    r"""Repair TeX control-word fusion after ``\quad``/``\qquad``.
+
+    TeX control words consume consecutive ASCII letters.  Consequently, if a
+    transport/normalization step ever drops the separator in ``\quad s_a``, TeX
+    sees the nonexistent command ``\quads`` rather than ``\quad`` followed by
+    ``s_a``.  ChatGPT transcripts occasionally contain exactly this fused form.
+
+    Repair only the narrow, unambiguous spacing-command case where ``quad`` or
+    ``qquad`` is immediately followed by *one* identifier letter and then a
+    non-letter boundary (``_``, ``^``, ``\\``, punctuation, end-of-string, ...).
+    Longer alphabetic command names such as ``\quadratic`` are deliberately not
+    rewritten.  The emitted empty group is a TeX lexical terminator and has no
+    visual width in the emitted TeX: ``\quads_a`` -> ``\quad{} s_a``.
+    """
+    return re.sub(
+        r"\\(qquad|quad)([A-Za-z])(?![A-Za-z@])",
+        lambda m: "\\" + m.group(1) + " " + m.group(2),
+        source,
+    )
+
+
 def _normalize_legacy_choose(source: str) -> str:
     r"""Rewrite braced Plain-TeX ``{a\choose b}`` forms to ``\binom{a}{b}``.
 
@@ -506,6 +529,7 @@ def _sanitize_math_source(source: str) -> tuple[str | None, str | None]:
     unknown, or dangerous TeX, returns ``(None, reason)`` so only that span is
     rendered literally instead of making the whole document fail.
     """
+    source = _normalize_accidental_spacing_command_merges(source)
     source = _normalize_legacy_choose(source)
 
     out: list[str] = []
@@ -565,7 +589,13 @@ def _sanitize_math_source(source: str) -> tuple[str | None, str | None]:
                     continue
                 if name not in _SAFE_MATH_COMMANDS:
                     return None, f"unsupported command \\{name}"
-                out.append("\\" + name)
+                # TeX control words are letter-greedy.  Emit an explicit empty
+                # group after spacing words so even a later whitespace-normalizer
+                # cannot fuse ``\quad s_a`` into the invalid ``\quads_a``.
+                if name in {"quad", "qquad"}:
+                    out.append("\\" + name + "{}")
+                else:
+                    out.append("\\" + name)
                 i = j
                 continue
 
@@ -576,7 +606,7 @@ def _sanitize_math_source(source: str) -> tuple[str | None, str | None]:
                 if env_stack and env_stack[-1] in _ALIGNMENT_MATH_ENVS:
                     out.append(r"\\")
                 else:
-                    out.append(r"\quad")
+                    out.append(r"\quad{}")
                 i += 2
                 continue
             if nxt in ",;:! {}[]()|%#$&_":

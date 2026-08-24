@@ -328,13 +328,18 @@ def _canonical_json_bytes(value: Any) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=False) + "\n").encode("utf-8")
 
 
-def build_archive_from_url(
-    url: str,
+def build_archive_from_acquired(
+    acquired: AcquiredConversation,
     output_dir: Path,
     *,
     force: bool = False,
 ) -> dict[str, Any]:
-    acquired = acquire_chat_url(url)
+    """Build and validate an archive from an already-acquired public share.
+
+    Keeping this separate from :func:`build_archive_from_url` lets the CLI fetch
+    the conversation exactly once, derive a default output directory from the
+    conversation title, and then archive those same acquired bytes.
+    """
     with TemporaryDirectory(prefix="chatgpt2latex-url-") as tmp:
         root = Path(tmp)
         # Preserve the exact acquisition response/page first.
@@ -370,3 +375,12 @@ def build_archive_from_url(
     report = validate_archive(output_dir)
     (output_dir.resolve() / "validation.json").write_bytes(_canonical_json_bytes(report))
     return report
+
+def build_archive_from_url(
+    url: str,
+    output_dir: Path,
+    *,
+    force: bool = False,
+) -> dict[str, Any]:
+    return build_archive_from_acquired(acquire_chat_url(url), output_dir, force=force)
+
