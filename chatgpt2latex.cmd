@@ -26,7 +26,7 @@ rem editable install is missing or a newly-added dependency is absent, repair it
 "%CG2L_PY%" -c "import chatgpt2latex.cli" >nul 2>nul
 if errorlevel 1 (
     echo [chatgpt2latex] First run: installing Python dependencies...
-    "%CG2L_PY%" -m pip install --disable-pip-version-check -e "%~dp0"
+    "%CG2L_PY%" -m pip install --disable-pip-version-check -e .
     if errorlevel 1 goto :install_failed
 )
 
