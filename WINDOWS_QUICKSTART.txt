@@ -1,0 +1,23 @@
+chatgpt2latex - Windows quick start
+===================================
+
+Prerequisite: Python 3.10 or newer.
+
+1. Extract this repository.
+2. Open PowerShell in this folder.
+3. Run:
+
+   .\chatgpt2latex.cmd "https://chatgpt.com/share/YOUR-SHARE-ID"
+
+That's it.
+
+On the first run, chatgpt2latex.cmd automatically creates .venv and installs
+its Python dependencies. Later runs reuse that environment automatically.
+You do NOT need to activate .venv or invoke .venv\Scripts\chatgpt2latex.exe.
+
+Optional output folder:
+
+   .\chatgpt2latex.cmd "https://chatgpt.com/share/YOUR-SHARE-ID" -o ".\my-chat"
+
+You can also double-click chatgpt2latex.cmd and paste a public share URL when
+prompted.

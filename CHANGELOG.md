@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.15
+
+- Added `chatgpt2latex.cmd`, a self-bootstrapping Windows launcher.
+- First run automatically creates `.venv` and installs runtime dependencies.
+- Normal Windows usage no longer requires venv activation or a generated `chatgpt2latex.exe` console launcher.
+- Added `python -m chatgpt2latex` support via `__main__.py`.
+- Added CI coverage for the Windows bootstrap launcher.
+
 ## 0.4.14
 
 - Replaced one-off AMS glyph additions with a comprehensive static allow-list for every zero-argument symbol declared by the standard `amssymb` package, plus harmless `amsfonts` aliases such as `\Box`, `\Diamond`, `\leadsto`, and `\checkmark`.

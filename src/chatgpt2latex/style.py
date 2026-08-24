@@ -1,5 +1,5 @@
 STYLE_PREAMBLE = r'''
-% chatgpt2latex 0.4.14 reader-view portable rendering preamble.
+% chatgpt2latex 0.4.15 reader-view portable rendering preamble.
 % Deliberately minimal: no tcolorbox, hyperref, fancyvrb, ulem, fontspec, or
 % geometry. AMS math is required for equations; graphicx is used only for
 % fit-to-width scaling of over-wide display math.
@@ -191,5 +191,5 @@ STYLE_PREAMBLE = r'''
 '''
 
 STYLE = r'''\NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{chatgpt-chat}[2026/08/24 Reader-view ChatGPT archive renderer v0.4.14]
+\ProvidesPackage{chatgpt-chat}[2026/08/24 Reader-view ChatGPT archive renderer v0.4.15]
 ''' + STYLE_PREAMBLE

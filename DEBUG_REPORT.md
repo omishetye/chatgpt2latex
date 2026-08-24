@@ -1,3 +1,16 @@
+# chatgpt2latex 0.4.15 verification notes
+
+## Windows bootstrap simplification
+
+- Added `chatgpt2latex.cmd`; first run creates `.venv`, installs the package, and forwards arguments through `python -m chatgpt2latex`.
+- Added `src/chatgpt2latex/__main__.py`, so the package can be invoked without relying on a generated Windows console-script `.exe`.
+- Added static launcher regression coverage plus a subprocess test for `python -m chatgpt2latex --help`.
+- Full repository test suite: **44 passed**.
+- Built wheel `chatgpt2latex-0.4.15-py3-none-any.whl` and smoke-tested its module entry point.
+- GitHub Actions includes a Windows job that runs `chatgpt2latex.cmd --help` on a fresh checkout.
+
+---
+
 # chatgpt2latex 0.4.14 debug / regression report
 
 ## Scope of this release

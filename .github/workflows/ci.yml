@@ -44,3 +44,18 @@ jobs:
           python -m venv .wheel-smoke
           .wheel-smoke/bin/python -m pip install dist/*.whl
           .wheel-smoke/bin/chatgpt2latex --help
+
+  windows-bootstrap:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Smoke-test self-bootstrapping launcher
+        shell: cmd
+        run: chatgpt2latex.cmd --help
+      - name: Verify module entry point
+        shell: cmd
+        run: .venv\Scripts\python.exe -m chatgpt2latex --help

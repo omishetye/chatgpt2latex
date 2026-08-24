@@ -1,33 +1,49 @@
-# chatgpt2latex 0.4.14 - compact reader view + comprehensive AMS symbols + real tables
+# chatgpt2latex 0.4.15 - compact reader view + comprehensive AMS symbols + real tables
 
 `chatgpt2latex` converts a **public ChatGPT share link** into a losslessly archived, manually renderable LaTeX transcript.
 
-## Quick start from GitHub
+## Quick start on Windows
 
-Clone the repository and install it in an isolated environment:
+The repository includes a self-bootstrapping Windows launcher. After downloading/extracting or cloning the repository, open PowerShell in the project folder and run:
 
 ```powershell
-git clone https://github.com/YOUR_GITHUB_USERNAME/chatgpt2latex.git
-cd chatgpt2latex
+.\chatgpt2latex.cmd "https://chatgpt.com/share/YOUR-SHARE-ID"
+```
+
+That is the recommended Windows workflow. On the **first run only**, the launcher:
+
+1. finds Python 3;
+2. creates a private `.venv` inside the repository;
+3. installs `chatgpt2latex` and its Python dependencies into that environment;
+4. runs the converter.
+
+Subsequent runs reuse the environment automatically. You do **not** activate the venv and you do **not** call `.venv\Scripts\chatgpt2latex.exe` yourself.
+
+To choose the output folder:
+
+```powershell
+.\chatgpt2latex.cmd "https://chatgpt.com/share/YOUR-SHARE-ID" -o ".\my-chat"
+```
+
+You can also double-click `chatgpt2latex.cmd`. With no command-line arguments it prompts you to paste a public ChatGPT share URL.
+
+If the package is already installed in a Python environment, the launcher-independent form is:
+
+```powershell
+py -m chatgpt2latex "https://chatgpt.com/share/YOUR-SHARE-ID" -o ".\my-chat"
+```
+
+### Manual developer installation
+
+If you are modifying the source code and want direct control of the environment:
+
+```powershell
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -e .
-```
-
-Then convert a public share URL:
-
-```powershell
-.\.venv\Scripts\chatgpt2latex.exe `
-  "https://chatgpt.com/share/YOUR-SHARE-ID" `
-  -o ".\output"
-```
-
-For development:
-
-```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+
 
 This repository is intentionally **public-share-only**. It does not authenticate to private ChatGPT chats and the converter itself never invokes a TeX engine.
 
@@ -50,7 +66,7 @@ public ChatGPT share URL
 
 ### Math symbol compatibility
 
-Version 0.4.14 no longer adds ordinary AMS glyphs one at a time. The sanitizer contains a static allow-list mirroring every zero-argument symbol declared by the standard `amssymb` package, plus harmless `amsfonts` aliases. This includes symbols such as `\Box`, `\Diamond`, `\sqcup`, `\sqcap`, `\lesssim`, `\gtrsim`, `\rightsquigarrow`, `\blacktriangleleft`, `\nsubseteq`, `\therefore`, and `\checkmark`.
+Version 0.4.15 no longer adds ordinary AMS glyphs one at a time. The sanitizer contains a static allow-list mirroring every zero-argument symbol declared by the standard `amssymb` package, plus harmless `amsfonts` aliases. This includes symbols such as `\Box`, `\Diamond`, `\sqcup`, `\sqcap`, `\lesssim`, `\gtrsim`, `\rightsquigarrow`, `\blacktriangleleft`, `\nsubseteq`, `\therefore`, and `\checkmark`.
 
 This broad compatibility applies to **symbol macros only**. Argument-taking commands such as `\overset{...}{...}`, `\xrightarrow{...}`, spacing commands, and alignment environments remain syntax-aware and explicitly validated so the sanitizer does not become an unrestricted TeX executor.
 
@@ -80,13 +96,13 @@ formula
 more formula \]
 ```
 
-The second form is important: ChatGPT sometimes places math content on the same physical lines as `\[` and `\]`. CommonMark otherwise splits internal blank lines into separate paragraphs, causing literal `[`, `\Pi`, `\boxed`, and `]` text in the PDF. 0.4.14 captures both forms as one display-math object before Markdown can split them. It also handles a real ChatGPT edge case where a display opener is preceded by an ATX heading marker, for example `# \[ N^{(2)}_{\rm HH}...`. Without precedence over heading parsing, CommonMark turns the first equation line into a large bold heading and escapes the remaining TeX literally.
+The second form is important: ChatGPT sometimes places math content on the same physical lines as `\[` and `\]`. CommonMark otherwise splits internal blank lines into separate paragraphs, causing literal `[`, `\Pi`, `\boxed`, and `]` text in the PDF. 0.4.15 captures both forms as one display-math object before Markdown can split them. It also handles a real ChatGPT edge case where a display opener is preceded by an ATX heading marker, for example `# \[ N^{(2)}_{\rm HH}...`. Without precedence over heading parsing, CommonMark turns the first equation line into a large bold heading and escapes the remaining TeX literally.
 
 To preserve compile robustness, each math span is statically checked before it is emitted as executable TeX. Common LaTeX/AMS math is allowed. Dangerous primitives, unsupported environments/commands, or malformed spans are rendered literally instead of being allowed to break the entire document. The exact original source is preserved losslessly in `source.json` and the archive; it is no longer duplicated inside `conversation.tex`.
 
 ### Script alphabets and long equations
 
-0.4.14 retains first-class support for `\mathscr`, which appears frequently in generating-function and representation-theory chats. The generated preamble uses the conventional `mathrsfs` package when it is installed and falls back to `\mathcal` if that optional package is absent, so `\mathscr` no longer forces the whole equation into literal fallback mode.
+0.4.15 retains first-class support for `\mathscr`, which appears frequently in generating-function and representation-theory chats. The generated preamble uses the conventional `mathrsfs` package when it is installed and falls back to `\mathcal` if that optional package is absent, so `\mathscr` no longer forces the whole equation into literal fallback mode.
 
 Display equations are also width-aware. They are typeset at their natural size first. If the resulting formula is wider than the current reader-message width, the renderer scales it **down only as much as necessary** to fit; short equations are never enlarged. This is particularly useful for long boxed expressions, which cannot be line-broken internally in a visually faithful way. The fit operation uses the standard LaTeX `graphicx` package.
 
@@ -94,7 +110,7 @@ If a future equation is rejected by the safety sanitizer, its literal diagnostic
 
 ### Legacy combinatorics and arrays
 
-0.4.14 normalizes the Plain-TeX infix form `{a\choose b}` to the modern AMS-LaTeX form `\binom{a}{b}` before safety validation. This prevents older-paper notation copied by ChatGPT from dropping into literal fallback mode.
+0.4.15 normalizes the Plain-TeX infix form `{a\choose b}` to the modern AMS-LaTeX form `\binom{a}{b}` before safety validation. This prevents older-paper notation copied by ChatGPT from dropping into literal fallback mode.
 
 Math arrays are supported as genuine alignment environments, including common forms such as:
 
@@ -107,7 +123,7 @@ Math arrays are supported as genuine alignment environments, including common fo
 
 The sanitizer preserves `&` and `\\` only while inside an alignment-capable math environment and accepts standard array helpers including `\hline`, `\cline`, and `\multicolumn`. This keeps array syntax executable without making ordinary prose alignment characters dangerous.
 
-0.4.14 also accepts common AMS symbols and extensible-arrow constructs that appeared in real shared chats. In particular, `\checkmark` is rendered through `amssymb`, while `\xrightarrow{...}` and `\xleftarrow{...}` are accepted from `amsmath`. Tagged boxed arrays such as `\boxed{\begin{array}...\end{array}}\tag{22}` are routed through a true AMS display environment so the manual tag, row spacing (`\\[1mm]`), and extensible arrows all remain valid.
+0.4.15 also accepts common AMS symbols and extensible-arrow constructs that appeared in real shared chats. In particular, `\checkmark` is rendered through `amssymb`, while `\xrightarrow{...}` and `\xleftarrow{...}` are accepted from `amsmath`. Tagged boxed arrays such as `\boxed{\begin{array}...\end{array}}\tag{22}` are routed through a true AMS display environment so the manual tag, row spacing (`\\[1mm]`), and extensible arrows all remain valid.
 
 
 ### Markdown tables
@@ -136,9 +152,9 @@ The generated reader view now uses a **12 mm symmetric page margin** by default,
 
 Display-equation width fitting uses the resulting `\linewidth`, so over-wide equations remain constrained to the tighter reader area.
 
-## Lean TeX in 0.4.14
+## Lean TeX in 0.4.15
 
-Earlier releases embedded a Base64 copy of the complete conversation JSON in TeX comments. That made `conversation.tex` unnecessarily large and forced TeX to scan data that could never affect the rendered document. 0.4.14 retains that lean-TeX behavior; the payload remains removed entirely.
+Earlier releases embedded a Base64 copy of the complete conversation JSON in TeX comments. That made `conversation.tex` unnecessarily large and forced TeX to scan data that could never affect the rendered document. 0.4.15 retains that lean-TeX behavior; the payload remains removed entirely.
 
 The generated TeX now contains only:
 
@@ -203,20 +219,21 @@ Firefox/Chrome are irrelevant to public-link conversion; the converter does not 
 
 ## Windows installation
 
-With the wheel:
+For repository users, no manual environment setup is required:
 
 ```powershell
-py -m pip install --upgrade "C:\Users\YOURNAME\Downloads\chatgpt2latex-0.4.14-py3-none-any.whl"
+.\chatgpt2latex.cmd "https://chatgpt.com/share/YOUR-SHARE-ID"
 ```
 
-Or from the source ZIP:
+The launcher creates and manages `.venv` automatically. The only prerequisite is Python 3.10+ installed on Windows.
+
+For a wheel installation, you can still use:
 
 ```powershell
-cd C:\path\to\chatgpt2latex-0.4.14
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -e .
+py -m pip install --upgrade "C:\Users\YOURNAME\Downloads\chatgpt2latex-0.4.15-py3-none-any.whl"
+py -m chatgpt2latex "https://chatgpt.com/share/YOUR-SHARE-ID"
 ```
+
 
 ## Convert a public chat
 
@@ -249,7 +266,7 @@ For a diagnostic compile:
 pdflatex -interaction=nonstopmode -halt-on-error conversation.tex
 ```
 
-0.4.14 retains the compile-hardening introduced in 0.4.2:
+0.4.15 retains the compile-hardening introduced in 0.4.2:
 
 - generated TeX source is ASCII-only
 - no `fontspec`
@@ -334,7 +351,7 @@ Error: Only public ChatGPT share links are supported; expected https://chatgpt.c
 
 ## Math spacing safety
 
-Version 0.4.14 supports fixed-dimension horizontal spacing inside math, including `\hspace{1em}`, `\hspace{6pt}`, and `\hspace*{-0.5em}`. The converter validates the dimension syntax before emitting executable TeX; macro-valued or otherwise arbitrary `\hspace` arguments fall back to literal source rather than executing.
+Version 0.4.15 supports fixed-dimension horizontal spacing inside math, including `\hspace{1em}`, `\hspace{6pt}`, and `\hspace*{-0.5em}`. The converter validates the dimension syntax before emitting executable TeX; macro-valued or otherwise arbitrary `\hspace` arguments fall back to literal source rather than executing.
 
 ## Repository documentation
 
