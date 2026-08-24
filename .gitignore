@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.wheels/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated chat bundles / local experiments
+chatgpt-*/
+output/
+outputs/
+*.log
+*.aux
+*.out
+*.toc
+*.pdf
+
+# Local secrets / environment
+.env
+.env.*
+!.env.example

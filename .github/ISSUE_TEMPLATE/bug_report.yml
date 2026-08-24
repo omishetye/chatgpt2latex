@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a conversion, rendering, or validation problem
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please avoid posting private conversation data. Public share URLs are acceptable if you intentionally want maintainers to inspect them.
+  - type: input
+    id: version
+    attributes:
+      label: chatgpt2latex version
+      placeholder: 0.4.14
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Public share acquisition
+        - Reader-view filtering
+        - Markdown rendering
+        - Math rendering / sanitizer
+        - Tables / arrays
+        - Archive validation
+        - Packaging / installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Include the smallest relevant source fragment or generated TeX fragment.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / error
+    validations:
+      required: true
